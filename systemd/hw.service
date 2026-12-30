@@ -1,0 +1,21 @@
+# User unit: `just install-service` installs it to ~/.config/systemd/user/.
+# Settings go in ~/.config/hw/env (chmod 600), which the binary also loads
+# itself; install-service writes it from `hw-backend print-env-template`
+# with HW_APP_STATIC_DIR=%h/.local/lib/hw/web for the page.
+#
+# ExecStart points at the installed copy `just deploy` makes, never into
+# target/, which `cargo clean` deletes.
+[Unit]
+Description=hw backend (loopback only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/hw/env
+ExecStart=%h/.local/lib/hw/hw-backend
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

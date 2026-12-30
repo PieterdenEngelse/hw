@@ -1,0 +1,15 @@
+[package]
+name = "hw-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Ask a running hw backend for /api/health from a terminal"
+
+[[bin]]
+name = "hw-cli"
+path = "src/main.rs"
+
+[dependencies]
+hw-backend = { path = "../../backend" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
+anyhow = { workspace = true }

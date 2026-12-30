@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Scan only the Rust sources for class names: Tailwind walking a large tree
+   is what runs Node out of memory on this box. Relative to this file. */
+@source "../../src/**/*.rs";
+
+/* Dark by default, light by explicit choice. Use daisyUI's semantic tokens
+   (base-100/200/300, base-content, primary) rather than fixed greys, so both
+   themes stay legible. */
+@plugin "daisyui" {
+  themes: dark --default, light;
+}
+
+/* Red-orange, copied from ldap and glpi-inv so the apps match: a lead-in term in
+   an info dialog. daisyUI has no such hue (error is red, warning amber). The
+   bare rule is the DARK value because dark applies when no data-theme is set;
+   light is the explicit override. */
+.text-red-orange {
+  color: oklch(74% 0.16 48);
+}
+
+[data-theme="light"] .text-red-orange {
+  color: oklch(50% 0.18 45);
+}
+
+/* Font-size floor: text-xs (0.75rem, 12px) is the smallest size in the app.
+   daisyUI's xs components go to 0.6875rem (11px); lift them to the floor and
+   keep their compact padding. */
+.table-xs :not(thead, tfoot) tr {
+  font-size: var(--text-xs);
+}
+
+.btn-xs {
+  --fontsize: var(--text-xs);
+}
+
+/* Linked text is cyan, across the whole app (pde, 2026-12-27): every link -
+   router links and the term links that open info windows - carries
+   link-primary, so the colour is set here once. Unlayered, so it wins over
+   daisyUI's primary. The bare rule is the DARK value (dark applies when no
+   data-theme is set); light is a darker cyan for contrast on white. */
+.link-primary,
+.link-primary:hover {
+  color: oklch(82% 0.13 205);
+}
+
+[data-theme="light"] .link-primary,
+[data-theme="light"] .link-primary:hover {
+  color: oklch(50% 0.11 215);
+}

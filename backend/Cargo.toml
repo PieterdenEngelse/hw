@@ -1,0 +1,33 @@
+[package]
+name = "hw-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "hw - axum backend serving the API and the Dioxus bundle"
+
+[[bin]]
+name = "hw-backend"
+path = "src/main.rs"
+
+[lib]
+name = "hw_backend"
+path = "src/lib.rs"
+
+[dependencies]
+# axum, matching ldap, glpi-inv and nixdash: one HTTP idiom.
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.7", features = ["trace", "fs"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# setrlimit for exercise runs (run.rs). Already in Cargo.lock via tokio.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
