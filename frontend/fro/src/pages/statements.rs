@@ -458,6 +458,16 @@ pub fn StatementsPage() -> Element {
         div { class: "flex flex-col gap-4",
             {crumbs(None)}
             h1 { class: "text-2xl font-semibold", "Statements" }
+            p { class: "text-sm",
+                Link {
+                    class: "link link-primary link-hover",
+                    to: Route::StatementDiffsPage {},
+                    "Diffs between assemblers"
+                }
+                span { class: "text-base-content/70",
+                    " - where GNU as, NASM, MASM and FASM spell the same statement differently"
+                }
+            }
             RichText { text: INFO }
             div { class: "gap-8 md:columns-2 xl:columns-3",
                 for level in LEVELS.iter() {
@@ -474,6 +484,115 @@ pub fn StatementsPage() -> Element {
                                                 span { class: "text-base-content/80", ", " }
                                             }
                                             SubLink { c, s: sub }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Whether a category compares assemblers: every column names one (the
+/// Operands table splits GNU as into its Intel and AT&T syntax).
+fn compares_assemblers(c: &Category) -> bool {
+    c.columns.len() > 1
+        && c.columns
+            .iter()
+            .all(|col| ASSEMBLERS.iter().any(|a| col.starts_with(a)))
+}
+
+/// /assem/statements/diffs: per category that compares assemblers, one
+/// assembler picked as the base and the others shown only where they
+/// spell a subcategory differently.
+#[component]
+pub fn StatementDiffsPage() -> Element {
+    let mut base = use_signal(|| ASSEMBLERS[0]);
+    let others: Vec<&'static Category> = LEVELS
+        .iter()
+        .flat_map(|l| l.categories.iter())
+        .filter(|c| !compares_assemblers(c))
+        .collect();
+    rsx! {
+        div { class: "flex flex-col gap-4",
+            {crumbs(Some("Diffs between assemblers"))}
+            h1 { class: "text-2xl font-semibold", "Diffs between assemblers" }
+            p { class: "text-sm leading-relaxed text-base-content/70",
+                "Pick one assembler as the base: every table then shows its spelling, and for the others only where they differ from it - \"same\" where they agree. \"-\" means the assembler has no such form."
+            }
+            div { class: "flex flex-wrap gap-2",
+                for a in ASSEMBLERS.iter().copied() {
+                    button {
+                        key: "{a}",
+                        class: if base() == a { "btn btn-sm btn-neutral" } else { "btn btn-sm" },
+                        onclick: move |_| base.set(a),
+                        "{a}"
+                    }
+                }
+            }
+            for level in LEVELS.iter() {
+                for c in level.categories.iter().filter(|c| compares_assemblers(c)) {
+                    DiffTable { key: "{c.slug}", c, base: base() }
+                }
+            }
+            section { class: "flex flex-col gap-1",
+                h2 { class: "text-lg font-semibold", "Not compared here" }
+                p { class: "text-sm leading-relaxed text-base-content/70",
+                    "These tables compare something other than assemblers: instructions, registers and blocks are set by the processor family (ISA), so every assembler for one ISA has the same ones; the others compare systems or show examples."
+                }
+                ul { class: "list-disc pl-5 text-sm leading-relaxed",
+                    for c in others {
+                        li { key: "{c.slug}", CategoryLink { c } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One category's table on the diffs page.
+#[component]
+fn DiffTable(c: &'static Category, base: &'static str) -> Element {
+    let bi = c
+        .columns
+        .iter()
+        .position(|col| col.starts_with(base))
+        .unwrap_or(0);
+    let rest: Vec<usize> = (0..c.columns.len()).filter(|&i| i != bi).collect();
+    let differ = c
+        .subs
+        .iter()
+        .filter(|s| s.cells.iter().any(|cell| *cell != s.cells[bi]))
+        .count();
+    rsx! {
+        section { class: "flex flex-col gap-1",
+            h2 { class: "text-lg font-semibold", CategoryLink { c } }
+            p { class: "text-sm text-base-content/70", "{differ} of {c.subs.len()} subcategories differ." }
+            div { class: "overflow-x-auto",
+                table { class: "table table-sm",
+                    thead {
+                        tr {
+                            th { class: "text-sm", "Subcategory" }
+                            th { class: "text-sm", "{c.columns[bi]}" }
+                            for &i in rest.iter() {
+                                th { key: "{i}", class: "text-sm", "{c.columns[i]}" }
+                            }
+                        }
+                    }
+                    tbody {
+                        for s in c.subs {
+                            tr { key: "{s.name}",
+                                td { class: "text-sm font-semibold", SubLink { c, s } }
+                                td { RichText { text: s.cells[bi] } }
+                                for &i in rest.iter() {
+                                    td { key: "{i}",
+                                        if s.cells[i] == s.cells[bi] {
+                                            span { class: "text-sm text-base-content/50", "same" }
+                                        } else {
+                                            RichText { text: s.cells[i] }
                                         }
                                     }
                                 }

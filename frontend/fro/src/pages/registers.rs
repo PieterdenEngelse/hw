@@ -180,6 +180,7 @@ pub fn RegisterTopicPage(topic: String) -> Element {
                     title: reg_hierarchy::TITLE,
                     info: plain(reg_hierarchy::INFO),
                     to: Route::RegisterHierarchyPage {},
+                    after_title: rsx! { reg_hierarchy::HierarchyDiagramsLink {} },
                     RichText { class: "text-base-content/70", text: reg_hierarchy::SUMMARY }
                 }
                 Tile {
@@ -245,12 +246,18 @@ pub fn RegistersPage() -> Element {
                         title: "Top-down",
                         info: plain(reg_topdown::TOP_DOWN_INFO),
                         to: Route::RegistersTopDownPage {},
+                        after_title: rsx! {
+                            span { class: "text-sm", reg_topdown::DiagramLink { here: "" } }
+                        },
                         RichText { class: "text-base-content/70", text: reg_topdown::TOP_DOWN_SUMMARY }
                     }
                     Tile {
                         title: "Bottom-up",
                         info: plain(reg_topdown::BOTTOM_UP_INFO),
                         to: Route::RegistersBottomUpPage {},
+                        after_title: rsx! {
+                            span { class: "text-sm", BottomUpDiagramLink {} }
+                        },
                         RichText { class: "text-base-content/70", text: reg_topdown::BOTTOM_UP_SUMMARY }
                     }
                 }
@@ -272,6 +279,7 @@ pub fn RegistersPage() -> Element {
                         title: reg_hierarchy::TITLE,
                         info: plain(reg_hierarchy::INFO),
                         to: Route::RegisterHierarchyPage {},
+                        after_title: rsx! { reg_hierarchy::HierarchyDiagramsLink {} },
                         RichText { class: "text-base-content/70", text: reg_hierarchy::SUMMARY }
                     }
                     Tile {
@@ -300,6 +308,20 @@ pub fn RegistersPage() -> Element {
                     }
                 }
             }
+        }
+    }
+}
+
+/// "Diagram" beside the Bottom-up tile's title: the chip diagram of the
+/// "A diagram" topic, in a modal.
+#[component]
+fn BottomUpDiagramLink() -> Element {
+    rsx! {
+        InfoButton {
+            title: "Diagram - the chip, its cores and the register file",
+            label: "Diagram",
+            wide: true,
+            ChipDiagram {}
         }
     }
 }

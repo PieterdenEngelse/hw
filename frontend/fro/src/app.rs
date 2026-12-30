@@ -4,14 +4,15 @@
 //! index.html, so a client-side route survives a reload or a pasted link.
 use crate::components::Header;
 use crate::pages::{
-    AddLinePage, AppPage, Assem, CoursePage, DiffPage, Home, IsaAxisPage, IsasPage, LessonPage,
-    LinuxEntryPage, LinuxPage, LinuxTopicPage, PageNotFound, ProcessorPage, ProcessorPartPage,
-    ProcessorSubTopicPage, ProcessorTopicPage, RegisterFamilyPage, RegisterHierarchyPage,
-    RegisterLevelsPage, RegisterTopicPage, RegistersBottomUpPage, RegistersModeSetPage,
-    RegistersModesPage, RegistersPage, RegistersTopDownCatPage, RegistersTopDownPage,
-    SecAppInstallPage, SecAppPage, SecAppsPage, SecSubPage, SecSystemPage, SecToolsPage,
-    SecTopicPage, StatementPage, StatementSubPage, StatementsPage, WindowsEntryPage, WindowsPage,
-    WindowsTopicPage,
+    AddLinePage, AppPage, Assem, AssemblerPage, AssemblersPage, CoursePage, DiffPage,
+    ExercisesPage, Home, IsaAxisPage, IsasPage, LessonPage, LinuxEntryPage, LinuxPage,
+    LinuxTopicPage, PageNotFound, ProcessorPage, ProcessorPartPage, ProcessorSubTopicPage,
+    ProcessorTopicPage, RegisterFamilyPage, RegisterHierarchyDiagramPage,
+    RegisterHierarchyDiagramsPage, RegisterHierarchyPage, RegisterLevelsPage, RegisterTopicPage,
+    RegistersBottomUpPage, RegistersModeSetPage, RegistersModesPage, RegistersPage,
+    RegistersTopDownCatPage, RegistersTopDownPage, SecAppInstallPage, SecAppPage, SecAppsPage,
+    SecSubPage, SecSystemPage, SecToolsPage, SecTopicPage, StatementDiffsPage, StatementPage,
+    StatementSubPage, StatementsPage, WindowsEntryPage, WindowsPage, WindowsTopicPage,
 };
 use dioxus::prelude::*;
 use dioxus_router::{Outlet, Routable, Router};
@@ -48,6 +49,8 @@ pub enum Route {
         SecTopicPage { system: String, topic: String },
         #[route("/sec/:system/:topic/:sub")]
         SecSubPage { system: String, topic: String, sub: String },
+        #[route("/exercises")]
+        ExercisesPage {},
         #[route("/registers")]
         RegistersPage {},
         #[route("/registers/top-down")]
@@ -64,7 +67,11 @@ pub enum Route {
         RegistersBottomUpPage {},
         #[route("/registers/hierarchy")]
         RegisterHierarchyPage {},
-        #[route("/registers/about/renaming/levels")]
+        #[route("/registers/hierarchy/diagrams")]
+        RegisterHierarchyDiagramsPage {},
+        #[route("/registers/hierarchy/diagrams/:diagram")]
+        RegisterHierarchyDiagramPage { diagram: String },
+        #[route("/registers/levels")]
         RegisterLevelsPage {},
         #[route("/registers/about/:topic")]
         RegisterTopicPage { topic: String },
@@ -89,8 +96,14 @@ pub enum Route {
         IsasPage {},
         #[route("/assem/isas/:axis")]
         IsaAxisPage { axis: String },
+        #[route("/assem/assemblers")]
+        AssemblersPage {},
+        #[route("/assem/assemblers/:name")]
+        AssemblerPage { name: String },
         #[route("/assem/statements")]
         StatementsPage {},
+        #[route("/assem/statements/diffs")]
+        StatementDiffsPage {},
         #[route("/assem/statements/:category")]
         StatementPage { category: String },
         #[route("/assem/statements/:category/:sub")]
@@ -100,9 +113,10 @@ pub enum Route {
         #[route("/assem/:course/:lesson")]
         LessonPage { course: String, lesson: String },
     #[end_layout]
-    // The Hierarchy page moved up from under "More registers than names"
-    // (2026-12-30); the old address still arrives.
+    // The Hierarchy and Three levels pages moved up from under "More
+    // registers than names" (2026-12-30); the old addresses still arrive.
     #[redirect("/registers/about/renaming/hierarchy", || Route::RegisterHierarchyPage {})]
+    #[redirect("/registers/about/renaming/levels", || Route::RegisterLevelsPage {})]
     // After the layout's end so an unknown path gets a 404, not a blank page.
     #[route("/:..segments")]
     PageNotFound { segments: Vec<String> },

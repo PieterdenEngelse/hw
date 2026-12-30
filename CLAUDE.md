@@ -128,10 +128,26 @@ The flake sees only files git knows - `git add -N` a new source file.
   `backend/tests/courses.rs` runs every file through the real runner (an
   exercise starter must at least build). A new or changed program passes
   `cargo test` in the dev shell before it is reported.
+- **Every lesson has a Linux and a Windows version** (pde, 2026-12-30).
+  The Windows programs are in `course/files/<course>/windows/` with the
+  same names (a test fails on a missing one) and call `kernel32.dll`
+  (`ExitProcess`, `GetStdHandle`, `WriteFile`); the texts that differ are
+  in the lesson's `windows: WinLesson`, sections shared by both versions
+  are consts. The backend runs the version for its own OS (`run::Os`);
+  a lesson page asks it which (`os` in `/api/run/{arch}/tools`), shows
+  that version, and has a Linux/Windows switch - Run only for the
+  backend's OS. Tests: x86-64 Windows programs run under Wine, Arm
+  Windows programs are built only (nothing on x86-64 runs them). A new
+  lesson or program gets both versions.
 - **Running code is loopback-only and sandboxed** (`backend/src/run.rs`,
   `api::loopback_only`): Host and Origin must be loopback, and every step
   (the assembler too: `.incbin` reads files) runs in bwrap with the home
   folder hidden. Do not loosen either without saying so.
+  **Windows has no bwrap** (pde chose, 2026-12-30): every step runs in a
+  job object (time, 256 MiB, one process, killed at the end), which does
+  not hide files - so on Windows exercises are refused until
+  `HW_APP_SANDBOX=0` is set, and the run help says what that means.
+  `just check-windows` (part of `gate-rust`) type-checks that code here.
 - **`dioxus` stays `=`-pinned to the dx in flake.nix**; bump both together.
   `dioxus-router` stays a caret range.
 

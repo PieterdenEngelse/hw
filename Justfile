@@ -78,6 +78,15 @@ gate-rust: gate
     cargo clippy --all-targets -- -D warnings
     cargo clippy -p hw-cli --all-targets -- -D warnings
     cargo clippy -p hw-frontend --target wasm32-unknown-unknown -- -D warnings
+    just check-windows
+
+# Type-check the backend for Windows (its job object, the Windows paths in
+# run.rs) with the dev shell's Windows-target rustc. Checks only: building a
+# Windows .exe needs ldap's release setup.
+# cargo check, not clippy: clippy-driver brings its own sysroot, which has
+# no Windows std.
+check-windows:
+    RUSTC="$HW_WIN_RUSTC" RUSTFLAGS="-D warnings" CARGO_TARGET_DIR=target/wincheck cargo check -p hw-backend --all-targets --target x86_64-pc-windows-gnu
 
 # Install binary + bundle to ~/.local/lib/hw and (re)start the user service.
 # A copy, not a symlink into target/, so `just clean` cannot reach what runs.

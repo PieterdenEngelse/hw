@@ -45,6 +45,23 @@
         ignoreCollisions = true;
       };
 
+      # The Windows programs of both courses (run.rs, Os::Windows): MinGW-w64
+      # binutils make .exe files for x86-64 and for Windows on Arm, and Wine
+      # runs the x86-64 ones here, so backend/tests/courses.rs checks them
+      # like the Linux ones (the Arm ones are built only: Wine cannot run
+      # them on x86-64). Dev shell only - the installed app runs the
+      # programs of the OS it runs on. The aarch64 binutils are not in the
+      # binary cache; the first `nix develop` builds them (a few minutes).
+      winTools = [
+        pkgs.pkgsCross.mingwW64.buildPackages.binutils-unwrapped
+        pkgs.pkgsCross.ucrtAarch64.buildPackages.binutils-unwrapped
+        pkgs.wine64
+      ];
+
+      # A rustc for x86_64-pc-windows-gnu: `just check-windows` type-checks
+      # the Windows-only code (the job object in run.rs) on this box.
+      winRustc = pkgs.pkgsCross.mingwW64.buildPackages.rustc;
+
       # Release packages (static musl binary, Windows .exe, installers) are
       # not here yet: ldap's flake.nix has the whole set to copy when hw
       # needs them.
@@ -80,13 +97,14 @@
           just
           curl
           jq
-        ];
+        ] ++ winTools;
 
         RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
         RUST_LOG = "hw_backend=debug,tower_http=warn";
         # `just run` and the course tests find the exercise tools here,
         # before the C toolchain's wrapped as/ld on PATH.
         HW_APP_TOOLS_PATH = "${asmTools}/bin";
+        HW_WIN_RUSTC = "${winRustc}/bin/rustc";
       };
     };
 }

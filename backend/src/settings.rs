@@ -59,9 +59,49 @@ pub const SETTINGS: &[Setting] = &[
         help: "Program that runs an AArch64 binary. Unset: qemu-aarch64 on an x86-64 machine, none on an AArch64 one (it runs natively).",
     },
     Setting {
+        name: "HW_APP_WIN_INTEL_AS",
+        default: None,
+        help: "Assembler for the x86-64 course's Windows programs: GNU as making Windows object files. Unset: as on Windows (MSYS2 UCRT64 or another MinGW-w64 toolchain), x86_64-w64-mingw32-as elsewhere.",
+    },
+    Setting {
+        name: "HW_APP_WIN_INTEL_LD",
+        default: None,
+        help: "Linker for the x86-64 course's Windows programs. Unset: ld on Windows, x86_64-w64-mingw32-ld elsewhere.",
+    },
+    Setting {
+        name: "HW_APP_WIN_INTEL_DLLTOOL",
+        default: None,
+        help: "dlltool for the x86-64 course's Windows programs: makes the kernel32.dll import library. Unset: dlltool on Windows, x86_64-w64-mingw32-dlltool elsewhere.",
+    },
+    Setting {
+        name: "HW_APP_WIN_INTEL_RUNNER",
+        default: None,
+        help: "Program that runs an x86-64 Windows program. Unset: none on Windows (it runs natively, also on Windows on Arm), wine on an x86-64 Linux machine.",
+    },
+    Setting {
+        name: "HW_APP_WIN_ARM_AS",
+        default: None,
+        help: "Assembler for the Arm course's Windows programs (Windows on Arm). Unset: aarch64-w64-mingw32-as.",
+    },
+    Setting {
+        name: "HW_APP_WIN_ARM_LD",
+        default: None,
+        help: "Linker for the Arm course's Windows programs. Unset: aarch64-w64-mingw32-ld.",
+    },
+    Setting {
+        name: "HW_APP_WIN_ARM_DLLTOOL",
+        default: None,
+        help: "dlltool for the Arm course's Windows programs. Unset: aarch64-w64-mingw32-dlltool.",
+    },
+    Setting {
+        name: "HW_APP_WIN_ARM_RUNNER",
+        default: None,
+        help: "Program that runs an Arm Windows program. Unset: none on an Arm Windows machine (it runs natively); anywhere else such a program is built but not run.",
+    },
+    Setting {
         name: "HW_APP_SANDBOX",
         default: Some("1"),
-        help: "1: run exercises inside bubblewrap (bwrap): no network, home folder hidden, file system read-only. Without bwrap an exercise is refused. 0: run them without it.",
+        help: "1: run exercises inside bubblewrap (bwrap): no network, home folder hidden, file system read-only. Without bwrap an exercise is refused - and on Windows, which has no bubblewrap, always. 0: run them without it; on Windows every step then runs in a job object (time and memory limits, no second process), which does not hide your files.",
     },
 ];
 

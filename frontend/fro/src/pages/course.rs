@@ -1,6 +1,8 @@
 use crate::app::Route;
 use crate::components::RichText;
+use crate::course::Os;
 use crate::pages::assem::ToolsLine;
+use crate::pages::lesson::use_host;
 use crate::pages::PageNotFound;
 use dioxus::prelude::*;
 use dioxus_router::Link;
@@ -12,6 +14,8 @@ pub fn CoursePage(course: String) -> Element {
     let Some(c) = crate::course::course(&course) else {
         return rsx! { PageNotFound { segments: vec!["assem".into(), course] } };
     };
+    // The version for the OS the backend runs on; Linux until it answers.
+    let os = use_host(c.slug).map_or(Os::Linux, |h| h.0);
     rsx! {
         div { class: "flex flex-col gap-4",
             div { class: "text-sm",
@@ -19,7 +23,7 @@ pub fn CoursePage(course: String) -> Element {
                 " / {c.title}"
             }
             h1 { class: "text-2xl font-semibold", "{c.title} assembly" }
-            RichText { text: c.intro }
+            RichText { text: c.intro(os) }
             ToolsLine { arch: c.slug }
             div { class: "gap-8 md:columns-2 xl:columns-3",
                 for (i , l) in c.lessons.iter().enumerate() {
@@ -31,7 +35,7 @@ pub fn CoursePage(course: String) -> Element {
                                 "{i + 1}. {l.title}"
                             }
                         }
-                        p { class: "mt-1 text-sm leading-relaxed text-base-content/80", "{l.summary}" }
+                        p { class: "mt-1 text-sm leading-relaxed text-base-content/80", "{l.version(os).summary}" }
                     }
                 }
             }

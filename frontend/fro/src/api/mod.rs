@@ -71,12 +71,20 @@ pub async fn get_json<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, S
 /// the two together.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct RunTools {
+    /// The OS the backend runs on, whose programs it runs: "linux" or
+    /// "windows".
+    pub os: Option<String>,
     #[serde(default)]
     pub tools: Vec<RunTool>,
     pub sandbox: Option<String>,
     pub sandbox_required: Option<bool>,
+    /// What guards a run: "bubblewrap", "job object" or "none".
+    pub isolation: Option<String>,
     /// Why exercises cannot run here; None when they can.
     pub missing: Option<String>,
+    /// Why a program that builds cannot be run here (an Arm Windows program
+    /// on an x86-64 PC); None when it can.
+    pub not_run: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -93,11 +101,15 @@ pub async fn run_tools(arch: &str) -> Result<RunTools, String> {
 /// POST /api/run/{arch}. Mirrors run.rs `Outcome` and `Step`.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct RunOutcome {
+    /// The OS the program was built for: "linux" or "windows".
+    pub os: Option<String>,
     /// "assemble", "link" or "run": the last step attempted.
     pub stage: Option<String>,
     pub assemble: Option<RunStep>,
     pub link: Option<RunStep>,
     pub run: Option<RunStep>,
+    /// Set when the program built but cannot be run here: why.
+    pub not_run: Option<String>,
     /// Set instead of the above when the app could not run it at all.
     pub error: Option<String>,
 }

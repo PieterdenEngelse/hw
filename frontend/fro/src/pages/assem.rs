@@ -2,7 +2,7 @@ use crate::api;
 use crate::app::Route;
 use crate::components::{Tile, TileGrid, NOTE_CLASS};
 use crate::course::{Course, COURSES};
-use crate::pages::{isa, statements, system, variant_diff};
+use crate::pages::{assemblers, isa, statements, system, variant_diff};
 use dioxus::prelude::*;
 
 #[component]
@@ -14,6 +14,7 @@ pub fn Assem() -> Element {
             }
             TileGrid {
                 isa::IsasTile {}
+                assemblers::AssemblersTile {}
                 SystemTile { system: &system::LINUX, to: Route::LinuxPage {} }
                 SystemTile { system: &system::WINDOWS, to: Route::WindowsPage {} }
                 Tile { title: "Diff", info: variant_diff::INFO, to: Route::DiffPage {},
@@ -46,7 +47,7 @@ fn CourseTile(slug: &'static str) -> Element {
     rsx! {
         Tile {
             title: course.title,
-            info: format!("{}\n\nEight lessons for beginners, each with an example and an exercise you can edit and run here.", course.intro.replace('`', "")),
+            info: format!("{}\n\nEight lessons for beginners, each with an example and an exercise you can edit and run here. Every lesson has a Linux and a Windows version; the app shows the one for the system it runs on.", course.summary),
             to: Route::CoursePage { course: slug.to_string() },
             p { class: NOTE_CLASS, "{course.summary}" }
         }

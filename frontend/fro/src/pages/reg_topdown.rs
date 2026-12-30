@@ -308,8 +308,10 @@ const SOFTWARE: [Step; 3] = [
     Step {
         key: "assembly",
         title: "The program in machine code",
-        example: "add rax, rbx   \u{00b7}   add x0, x0, x1",
-        what: "Register names, the architectural registers: the level you write in assembly, and the only one a program sees.",
+        // Bytes from GNU as 2.46 and objdump (x86-64, and the aarch64 cross
+        // binutils), 2026-12-30: 48 01 d8 and the word 8b010000.
+        example: "48 01 d8 = add rax, rbx   \u{00b7}   8b010000 = add x0, x0, x1",
+        what: "Machine code is the numbers the processor runs; assembly is the same instruction written as text, and the assembler turns each line into its bytes. Register names, the architectural registers: the level you write in assembly, and the only one a program sees.",
         explained: false,
     },
 ];
@@ -351,9 +353,10 @@ const HARDWARE: [Step; 2] = [
 ];
 
 /// "Diagram" on a category's tile and page: the whole flow from a variable
-/// to the bit cells, with that category's step set apart by a heavy border.
+/// to the bit cells, with that category's step set apart by a heavy border
+/// (`here: ""` sets none apart: the Top-down tile on the Registers page).
 #[component]
-fn DiagramLink(here: &'static str) -> Element {
+pub(crate) fn DiagramLink(here: &'static str) -> Element {
     rsx! {
         InfoButton { title: "Diagram - from a variable to the register file", label: "Diagram", wide: true,
             FlowDiagram { here }

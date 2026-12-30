@@ -4,16 +4,25 @@
 //! an exercise starter must at least assemble and link, so a learner never
 //! starts from a broken file.
 //!
-//! Needs the exercise tools: the dev shell sets HW_APP_TOOLS_PATH to them.
+//! The Windows versions (files/<course>/windows/) go through the same
+//! runner for Windows: built with the MinGW-w64 binutils; the x86-64 ones
+//! run under Wine, the Arm ones are only built - nothing on an x86-64 Linux
+//! machine runs an Arm Windows program.
+//!
+//! Needs the exercise tools: the dev shell sets HW_APP_TOOLS_PATH to them
+//! and has the Windows tools on PATH.
 
 use std::path::PathBuf;
 
-use hw_backend::run::{self, Arch};
+use hw_backend::run::{self, Arch, Os};
 
-fn files(course: &str) -> Vec<PathBuf> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+fn files(course: &str, os: Os) -> Vec<PathBuf> {
+    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../frontend/fro/src/course/files")
         .join(course);
+    if os == Os::Windows {
+        dir = dir.join("windows");
+    }
     let mut v: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
         .map(|e| e.unwrap().path())
@@ -30,15 +39,17 @@ fn header(src: &str, key: &str) -> Option<String> {
     Some(src[start..end].replace("\\n", "\n"))
 }
 
-async fn check(course: &str, arch: Arch) {
-    if let Some(m) = run::tools(arch).missing {
-        panic!("{course}: exercise tools {m} - run inside `nix develop`");
+async fn check(course: &str, os: Os, arch: Arch) {
+    if let Some(m) = run::tools_for(os, arch).missing {
+        panic!("{course} ({os:?}): exercise tools {m} - run inside `nix develop`");
     }
     let mut failures = Vec::new();
-    for path in files(course) {
+    for path in files(course, os) {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         let src = std::fs::read_to_string(&path).unwrap();
-        let out = run::run(arch, &src).await.expect("tools checked above");
+        let out = run::run_for(os, arch, &src)
+            .await
+            .expect("tools checked above");
         let starter = name.contains(".ex.");
         let built = out.link.as_ref().is_some_and(|s| s.exit_code == Some(0));
         if !built {
@@ -51,6 +62,14 @@ async fn check(course: &str, arch: Arch) {
             continue;
         }
         if starter {
+            continue;
+        }
+        assert!(
+            header(&src, "expect-exit").is_some() || header(&src, "expect-out").is_some(),
+            "{name}: no expect-exit or expect-out header"
+        );
+        if out.not_run.is_some() {
+            // Built is all this machine can check (Arm Windows programs).
             continue;
         }
         let r = out.run.expect("built, so it ran");
@@ -77,12 +96,36 @@ async fn check(course: &str, arch: Arch) {
 
 #[tokio::test]
 async fn intel_course_files() {
-    check("intel", Arch::Intel).await;
+    check("intel", Os::Linux, Arch::Intel).await;
 }
 
 #[tokio::test]
 async fn arm_course_files() {
-    check("arm", Arch::Arm).await;
+    check("arm", Os::Linux, Arch::Arm).await;
+}
+
+#[tokio::test]
+async fn intel_course_files_windows() {
+    check("intel", Os::Windows, Arch::Intel).await;
+}
+
+#[tokio::test]
+async fn arm_course_files_windows() {
+    check("arm", Os::Windows, Arch::Arm).await;
+}
+
+/// Every lesson has its Windows version: the same file names in windows/.
+#[test]
+fn every_program_has_a_windows_version() {
+    for course in ["intel", "arm"] {
+        let names = |os| -> Vec<String> {
+            files(course, os)
+                .iter()
+                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(names(Os::Linux), names(Os::Windows), "{course}");
+    }
 }
 
 /// A program that never ends is stopped at the timeout, and one that

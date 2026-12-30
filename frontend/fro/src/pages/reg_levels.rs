@@ -1,5 +1,5 @@
-//! The three levels of registers (/registers/about/renaming/levels, a tile
-//! on the renaming page beside Hierarchy): virtual (the compiler's),
+//! The three levels of registers (/registers/levels, a tile on the Registers
+//! page and on the renaming page, beside Hierarchy): virtual (the compiler's),
 //! architectural (the program's) and physical (the core's), and the two
 //! translations between them. One topic in parts, so the parts are inline
 //! (CLAUDE.md).
@@ -86,14 +86,6 @@ pub fn RegisterLevelsPage() -> Element {
         div { class: "flex flex-col gap-4",
             div { class: "text-sm",
                 Link { class: "link link-primary link-hover", to: Route::RegistersPage {}, "Registers" }
-                " / "
-                Link {
-                    class: "link link-primary link-hover",
-                    to: Route::RegisterTopicPage {
-                        topic: "renaming".into(),
-                    },
-                    "More registers than names"
-                }
                 " / {TITLE}"
             }
             h1 { class: "text-2xl font-semibold", "{TITLE}" }

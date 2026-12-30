@@ -15,6 +15,7 @@ pub fn Header() -> Element {
                     Link { class: "link link-hover", to: Route::ProcessorPage {}, "Processor" }
                     Link { class: "link link-hover", to: Route::Assem {}, "Assem" }
                     Link { class: "link link-hover", to: Route::RegistersPage {}, "Registers" }
+                    Link { class: "link link-hover", to: Route::ExercisesPage {}, "Exercises" }
                     SecMenu {}
                 }
             }

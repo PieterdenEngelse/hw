@@ -4,6 +4,11 @@
 //! solution). backend/tests/courses.rs assembles and runs every file and
 //! checks the `expect-exit` / `expect-out` header, so a program shown here
 //! is known to work.
+//!
+//! Every lesson comes in two versions: Linux (system calls) and Windows
+//! (calls into kernel32.dll), the Windows programs in files/<course>/windows/
+//! with the same names. A lesson page shows the version for the OS the
+//! backend runs on, with a switch to read the other.
 
 mod arm;
 mod intel;
@@ -18,6 +23,31 @@ pub struct Section {
     pub body: &'static str,
 }
 
+/// The operating system a lesson's version is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Os {
+    Linux,
+    Windows,
+}
+
+impl Os {
+    /// The backend's `os` field: "windows" or "linux".
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "linux" => Some(Self::Linux),
+            "windows" => Some(Self::Windows),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Linux => "Linux",
+            Self::Windows => "Windows",
+        }
+    }
+}
+
 pub struct Lesson {
     pub slug: &'static str,
     pub title: &'static str,
@@ -28,18 +58,75 @@ pub struct Lesson {
     pub task: &'static str,
     pub starter: &'static str,
     pub solution: &'static str,
+    pub windows: WinLesson,
+}
+
+/// A lesson's Windows version. `None` fields are the same as on Linux.
+pub struct WinLesson {
+    pub summary: Option<&'static str>,
+    /// All of the lesson's sections, when any differs from Linux.
+    pub sections: Option<&'static [Section]>,
+    pub task: Option<&'static str>,
+    pub example: &'static str,
+    pub starter: &'static str,
+    pub solution: &'static str,
+}
+
+/// One version of a lesson, for one OS.
+pub struct Version {
+    pub summary: &'static str,
+    pub sections: &'static [Section],
+    pub task: &'static str,
+    pub example: &'static str,
+    pub starter: &'static str,
+    pub solution: &'static str,
+}
+
+impl Lesson {
+    pub fn version(&self, os: Os) -> Version {
+        match os {
+            Os::Linux => Version {
+                summary: self.summary,
+                sections: self.sections,
+                task: self.task,
+                example: self.example,
+                starter: self.starter,
+                solution: self.solution,
+            },
+            Os::Windows => {
+                let w = &self.windows;
+                Version {
+                    summary: w.summary.unwrap_or(self.summary),
+                    sections: w.sections.unwrap_or(self.sections),
+                    task: w.task.unwrap_or(self.task),
+                    example: w.example,
+                    starter: w.starter,
+                    solution: w.solution,
+                }
+            }
+        }
+    }
 }
 
 pub struct Course {
     /// "intel" or "arm": the route and the backend's /api/run/{arch}.
     pub slug: &'static str,
     pub title: &'static str,
+    /// The course page's introduction, for Linux.
     pub intro: &'static str,
-    /// One line on the course's tile on the Assem page: what it is.
+    /// One line on the course's tile on the Assem page: what it is, for
+    /// both systems.
     pub summary: &'static str,
     pub lessons: &'static [Lesson],
-    /// How to run a program outside this app: the first lesson's exercise
-    /// info button.
+    /// How to run a program outside this app, on Linux: the first lesson's
+    /// exercise info button.
+    pub run: RunHelp,
+    pub windows: WinCourse,
+}
+
+/// The course's Windows introduction and run help.
+pub struct WinCourse {
+    pub intro: &'static str,
     pub run: RunHelp,
 }
 
@@ -58,6 +145,20 @@ pub fn course(slug: &str) -> Option<&'static Course> {
 }
 
 impl Course {
+    pub fn intro(&self, os: Os) -> &'static str {
+        match os {
+            Os::Linux => self.intro,
+            Os::Windows => self.windows.intro,
+        }
+    }
+
+    pub fn run_help(&self, os: Os) -> &RunHelp {
+        match os {
+            Os::Linux => &self.run,
+            Os::Windows => &self.windows.run,
+        }
+    }
+
     pub fn lesson(&self, slug: &str) -> Option<(usize, &'static Lesson)> {
         self.lessons
             .iter()

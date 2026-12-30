@@ -1,6 +1,8 @@
 //! An editable program with a Run button: assembled, linked and run by the
 //! backend (POST /api/run/{arch}), every step's outcome shown. With an
-//! `expect`, the run is also checked against it.
+//! `expect`, the run is also checked against it. With `blocked`, Run is
+//! off and the reason shown: the program is for another OS than the one
+//! the backend runs on.
 use crate::api::{self, RunOutcome, RunStep};
 use crate::components::NOTE_CLASS;
 use crate::course::Expect;
@@ -21,6 +23,7 @@ pub fn CodeRunner(
     initial: String,
     #[props(default)] expect: Option<Expect>,
     #[props(default)] solution: Option<String>,
+    #[props(default)] blocked: Option<String>,
 ) -> Element {
     let mut code = use_signal(|| initial.clone());
     let mut state = use_signal(|| State::Idle);
@@ -33,6 +36,7 @@ pub fn CodeRunner(
     }
     let rows = code.read().lines().count().clamp(8, 40) + 1;
     let running = *state.read() == State::Running;
+    let off = running || blocked.is_some();
 
     let run = {
         let arch = arch.clone();
@@ -60,7 +64,7 @@ pub fn CodeRunner(
                 oninput: move |e| code.set(e.value()),
             }
             div { class: "flex flex-wrap items-center gap-2",
-                button { class: "btn btn-primary btn-sm", disabled: running, onclick: run,
+                button { class: "btn btn-primary btn-sm", disabled: off, onclick: run,
                     if running { "Running…" } else { "Run" }
                 }
                 button {
@@ -84,6 +88,9 @@ pub fn CodeRunner(
                         "Show solution"
                     }
                 }
+            }
+            if let Some(why) = &blocked {
+                p { class: NOTE_CLASS, "{why}" }
             }
             match &*state.read() {
                 State::Idle => rsx! {},
@@ -122,6 +129,14 @@ fn Outcome(outcome: RunOutcome, expect: Option<Expect>) -> Element {
             StepError { what: "The linker found a problem", step: outcome.link.clone().unwrap_or_default() }
         };
     }
+    if let Some(why) = &outcome.not_run {
+        return rsx! {
+            div { class: "flex flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-3",
+                p { class: "text-sm font-semibold text-success", "Built: it assembles and links without errors." }
+                p { class: "text-sm", "Not run here: {why}." }
+            }
+        };
+    }
     let Some(r) = outcome.run.clone() else {
         return rsx! {
             p { class: "text-sm text-error", "No run result from the backend." }
@@ -137,6 +152,8 @@ fn Outcome(outcome: RunOutcome, expect: Option<Expect>) -> Element {
             _ => "",
         };
         format!("Crashed with signal {sig}{name}.")
+    } else if let Some(crash) = r.exit_code.and_then(windows_crash) {
+        crash
     } else {
         format!(
             "Exit code {}",
@@ -187,6 +204,24 @@ fn Outcome(outcome: RunOutcome, expect: Option<Expect>) -> Element {
             }
         }
     }
+}
+
+/// A Windows program that crashed ends with an NTSTATUS code as its exit
+/// code: the common ones, named.
+fn windows_crash(code: i32) -> Option<String> {
+    let name = match code as u32 {
+        0xC000_0005 => "access violation: it read or wrote memory it may not touch",
+        0xC000_001D => "illegal instruction",
+        0xC000_0094 => "integer division by zero",
+        0xC000_0095 => "integer overflow",
+        0xC000_00FD => "stack overflow",
+        0xC000_0409 => "the program stopped itself (stack buffer overrun or fail-fast)",
+        _ => return None,
+    };
+    Some(format!(
+        "Crashed - {name} (exit code {:#010X}).",
+        code as u32
+    ))
 }
 
 #[component]
