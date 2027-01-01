@@ -611,7 +611,158 @@ static LINUX_TOOLS: [SecTool; 12] = [
     },
 ];
 
-static LINUX_TOPICS: [SecTopic; 7] = [
+/// The Pentest frameworks topic: what each framework leaves in a server's
+/// logs. From a table pde gave (2026-12-30), not checked against the
+/// frameworks themselves.
+const PF_METASPLOIT: SecSub = SecSub {
+    slug: "metasploit",
+    title: "Metasploit Framework (MSF) (Kali)",
+    summary: "The standard exploitation framework, preinstalled in Kali: exploits, scanners, payloads such as Meterpreter, post-exploitation.",
+    info: "Metasploit Framework: Rapid7's exploitation framework in Ruby, preinstalled in Kali - exploit, auxiliary, payload, encoder and post-exploitation modules; msfconsole and msfvenom.",
+    body: "The Metasploit Framework (MSF) is the default exploitation framework of Kali Linux, a distribution made for security testing, where it is preinstalled. It is maintained by Rapid7 and written in Ruby.\n\nIt holds thousands of modules, which together cover the whole attack chain from exploiting a hole to what comes after: exploit modules; auxiliary modules such as scanners and fuzzers; payloads, the code that runs on the target once an exploit works, Meterpreter among them; encoders; and post-exploitation modules.\n\nIts command line is `msfconsole`; `msfvenom` generates payloads on their own. In Kali it is the package `metasploit-framework`, and the metapackage `kali-tools-top10` includes it.",
+    table: None,
+};
+
+const PF_BEEF: SecSub = SecSub {
+    slug: "beef",
+    title: "BeEF (Kali)",
+    summary: "The Browser Exploitation Framework: hooks web browsers and attacks through them, from the client side.",
+    info: "BeEF, the Browser Exploitation Framework: hooks browsers for client-side web attacks; in Kali's kali-tools-exploitation metapackage.",
+    body: "BeEF, the Browser Exploitation Framework, attacks from the client side: rather than the server, it targets the web browser. It hooks a browser - gets its script running in a page the victim has open - and from there carries out attacks on and through that browser.\n\nIn Kali it is the package `beef-xss`, included in the metapackage `kali-tools-exploitation`.",
+    table: None,
+};
+
+const PF_ROUTERSPLOIT: SecSub = SecSub {
+    slug: "routersploit",
+    title: "RouterSploit (Kali)",
+    summary: "An exploitation framework for IoT and embedded devices - routers, cameras, NAS - built like Metasploit.",
+    info: "RouterSploit: an exploitation framework for IoT and embedded devices such as routers, cameras and NAS, designed like Metasploit, with exploit modules, credential scanners and payload generators.",
+    body: "RouterSploit is an exploitation framework for IoT and embedded devices: routers, cameras, NAS boxes and the like. Its design follows Metasploit - modules picked and run from its own console.\n\nIt contains exploit modules, scanners that try credentials, and generators for payloads. In Kali it is the package `routersploit`.",
+    table: None,
+};
+
+const PF_COMMIX: SecSub = SecSub {
+    slug: "commix",
+    title: "Commix (Kali)",
+    summary: "Finds and exploits command injection in web applications.",
+    info: "Commix: a framework that scans web applications for command injection holes and exploits them.",
+    body: "Commix scans web applications for command injection - a hole where input from a request ends up in a command the server's operating system runs - and exploits what it finds.\n\nIn Kali it is the package `commix`.",
+    table: None,
+};
+
+const PF_HEAD: [&str; 3] = ["Indicator", "Where it shows", "Condition"];
+
+const PF_OPENHACK: SecSub = SecSub {
+    slug: "openhack",
+    title: "OpenHack",
+    summary: "An engagement header on every request, its own User-Agent while scouting, and `ph4-` paths.",
+    info: "OpenHack's traces: the X-OpenHack-Engagement header on every request, a security-assessment User-Agent in the recon phase, and paths /ph4-<10 hex> and /api/ph4-<10 hex>.",
+    body: "OpenHack sends a header `X-OpenHack-Engagement` with a random UUID (version 4) on every request: one value per engagement, so all requests of one run share it. It was added on 2026-12-18; a run stops when the header cannot be set, but someone who rebuilds the framework can take it out - a missing header proves nothing.\n\nWhile it scouts the target (the recon phase) it calls itself `Mozilla/5.0 (compatible; security-assessment)` in the User-Agent. It also requests paths made of `ph4-` and ten hexadecimal digits, at the root or under `/api/`, which the regular expression `^/(api/)?ph4-[0-9a-f]{10}$` matches exactly.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[
+            ("`X-OpenHack-Engagement: <uuid4>`", "Request header, on every request", "Added 2026-12-18. The run stops if the header cannot be set; a rebuild removes it."),
+            ("`Mozilla/5.0 (compatible; security-assessment)`", "User-Agent", "Recon phase"),
+            ("`/ph4-<10 hex>` and `/api/ph4-<10 hex>`", "URL path", "Regex `^/(api/)?ph4-[0-9a-f]{10}$`"),
+        ],
+    }),
+};
+
+const PF_BOUNTYFORGE: SecSub = SecSub {
+    slug: "bountyforge",
+    title: "bountyforge",
+    summary: "User-Agent `BountyForge/2.1`, body-less PUT and DELETE on user records, and two flawed injection strings.",
+    info: "bountyforge's traces: the hardcoded User-Agent BountyForge/2.1, PUT and DELETE on /api/v1/users/{id} and POST /api/v1/admin/impersonate without a body, and with --active two injection strings with an author error.",
+    body: "bountyforge always calls itself `BountyForge/2.1` in the User-Agent: it is hardcoded, with no option to change it.\n\nIts default run sends `PUT` and `DELETE` to `/api/v1/users/{id}` and `POST` to `/api/v1/admin/impersonate`, all without a body. The `DELETE` really reaches the target, so on an application that does not check rights it can delete a user.\n\nOnly with `--active` it adds the query strings `?id=1' AND SLEEP(0)--` (an SQL injection probe) and `?name=${{7*7}}` (a template injection probe). Both contain a mistake by the framework's author - a `SLEEP(0)` waits for nothing, so it cannot show a delay, and the template mixes the `${…}` and `{{…}}` forms - which makes them specific to bountyforge rather than generic probes.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[
+            ("`BountyForge/2.1`", "User-Agent", "Hardcoded. No configuration option."),
+            ("`PUT` and `DELETE /api/v1/users/{id}`, `POST /api/v1/admin/impersonate`, no body", "Requests", "Default run. The run sends a DELETE to the victim."),
+            ("`?id=1' AND SLEEP(0)--` and `?name=${{7*7}}`", "Query string", "`--active` only. Both strings contain an author error, which makes them specific."),
+        ],
+    }),
+};
+
+const PF_SWARM: SecSub = SecSub {
+    slug: "pentest-swarm-ai",
+    title: "Pentest-Swarm-AI",
+    summary: "The header name `X-Pentestswarm-CRLF` and the marker `pstest\"><x-ps-reflect>` in its probes.",
+    info: "Pentest-Swarm-AI's traces: the header name X-Pentestswarm-CRLF and the string pstest\"><x-ps-reflect>, both constants compiled into it.",
+    body: "Pentest-Swarm-AI carries two strings as constants in its program, so every copy sends them the same: the header name `X-Pentestswarm-CRLF` and the text `pstest\"><x-ps-reflect>`.\n\nBy their names, the first belongs to a probe for CRLF injection (line breaks smuggled into a response header) and the second to a probe for reflection, text a page echoes back unescaped (cross-site scripting). Either one in a request or log line points to this framework.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[
+            ("`X-Pentestswarm-CRLF`", "Request header name", "Compiled constant"),
+            ("`pstest\"><x-ps-reflect>`", "Parameter value", "Compiled constant"),
+        ],
+    }),
+};
+
+const PF_PENTEST_AI: SecSub = SecSub {
+    slug: "pentest-ai",
+    title: "pentest-ai",
+    summary: "A fixed canary password in login attempts, and OWASP Juice Shop paths on hosts that are not Juice Shop.",
+    info: "pentest-ai's traces: the login password ptai-canary-9f3b2a-not-a-real-password in authentication logs, even in stealth mode, and requests for Juice Shop easter-egg paths on any target.",
+    body: "pentest-ai tries logins with the password `ptai-canary-9f3b2a-not-a-real-password`. Where an application logs failed passwords, this one shows in the authentication log - also when the framework runs in its stealth mode.\n\nIt also asks every target for the easter-egg paths of OWASP Juice Shop, a deliberately insecure practice shop. On a host that does not run Juice Shop, such requests have no reason to be there.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[
+            ("Password `ptai-canary-9f3b2a-not-a-real-password`", "Authentication logs", "Stays in stealth mode."),
+            ("Juice Shop easter-egg paths", "URL path, on a host that does not run Juice Shop", "The framework requests Juice Shop paths on each victim."),
+        ],
+    }),
+};
+
+const PF_PENTESTKIT: SecSub = SecSub {
+    slug: "pentestkit",
+    title: "pentestkit",
+    summary: "`_clerk_js_version=5.39.0` sent by a client that is not a browser, seen by the target's Clerk tenant.",
+    info: "pentestkit's trace: the parameter _clerk_js_version=5.39.0 from a client that is not a browser, visible to the target's Clerk tenant.",
+    body: "pentestkit sends `_clerk_js_version=5.39.0`, the parameter that Clerk's sign-in script adds to its requests. Clerk is a hosted sign-in service; an application that uses it has its own tenant there.\n\nThe parameter itself is normal - browsers running Clerk's script send it too. What gives pentestkit away is that it comes from a client that is not a browser. That shows to the target's Clerk tenant, not necessarily in the application's own logs.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[(
+            "`_clerk_js_version=5.39.0`",
+            "Request parameter, from a client that is not a browser",
+            "The victim's Clerk tenant sees it.",
+        )],
+    }),
+};
+
+const PF_STRIX: SecSub = SecSub {
+    slug: "strix",
+    title: "Strix",
+    summary: "A `git-upload-pack` request with User-Agent `git/2.43.0`, sent from the operator's own host.",
+    info: "Strix's trace: GET <target>/info/refs?service=git-upload-pack with User-Agent git/2.43.0, from the operator's own host before its sandbox starts, only for target URLs with a path.",
+    body: "Before Strix starts its sandbox, it requests `<target>/info/refs?service=git-upload-pack` with the User-Agent `git/2.43.0` - the first request a git client makes when it clones a repository over HTTP. It does so only for a target URL with a path.\n\nThat request leaves from the operator's own host, not from the sandbox, so the address in that log line is the operator's.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[(
+            "`GET <target>/info/refs?service=git-upload-pack`, User-Agent `git/2.43.0`",
+            "Request, from the operator's own host",
+            "Sent before the sandbox starts. Only for URLs with a path.",
+        )],
+    }),
+};
+
+const PF_ARTEX: SecSub = SecSub {
+    slug: "artex",
+    title: "ARTEX (BaaRai)",
+    summary: "Callback URLs `/oob/oob_<32 hex>` in parameters that may make the server fetch an address.",
+    info: "ARTEX (BaaRai)'s trace: /oob/oob_<32 hex> in SSRF-type parameters; its callback listener is off by default.",
+    body: "ARTEX, by BaaRai, puts addresses ending in `/oob/oob_` and 32 hexadecimal digits into parameters that may make the server fetch a URL - the kind where server-side request forgery (SSRF) hides. If the server fetches it, the framework learns so out of band (oob), through a callback.\n\nIts callback listener is off by default, so usually nothing answers that address; the value in the parameter is the trace.",
+    table: Some(SecTable {
+        head: PF_HEAD,
+        rows: &[(
+            "`/oob/oob_<32 hex>`",
+            "SSRF-type parameters",
+            "The callback listener is off by default.",
+        )],
+    }),
+};
+
+static LINUX_TOPICS: [SecTopic; 8] = [
     SecTopic {
         slug: "kernel-user",
         title: "Kernel and user mode",
@@ -697,6 +848,18 @@ static LINUX_TOPICS: [SecTopic; 7] = [
                 ("[[old-microcode|old_microcode]]", "Not an attack: Vulnerable when the processor's [[microcode]] is older than the newest the kernel knows", "Intel"),
             ],
         }),
+    },
+    SecTopic {
+        slug: "pentest-frameworks",
+        title: "Pentest frameworks",
+        summary: "Frameworks that attack applications and devices, and the traces some leave in a server's logs.",
+        info: "Seven pentest frameworks - OpenHack, bountyforge, Pentest-Swarm-AI, pentest-ai, pentestkit, Strix and ARTEX - and the headers, User-Agents, paths and strings by which their requests can be recognised; and four established frameworks packaged in Kali Linux: Metasploit, BeEF, RouterSploit and Commix.",
+        body: "A pentest framework attacks an application the way an intruder would, automatically and often driven by an AI model, to find its holes before someone else does. Run without permission, it is simply an attack. Each of these frameworks leaves traces in what it sends - a header, a User-Agent, a path, a fixed string - by which a defender can recognise it in the logs. A tile per framework below lists them, with when each appears. The list comes from one overview (December 2026) and is not checked here against the frameworks themselves; a User-Agent or header is easy to change, so a missing trace proves nothing.\n\nOn Linux the web server's access log is where most of them show: nginx writes `/var/log/nginx/access.log` on every distribution; Apache writes `/var/log/apache2/access.log` on Debian and Ubuntu, `/var/log/httpd/access_log` on Fedora and RHEL, `/var/log/apache2/access_log` on openSUSE and Arch; a service that logs to the journal is read with `journalctl -u <service>`. An access log normally records the User-Agent but not other request headers, so a header indicator needs a log format that includes it. A search such as `grep -E 'ph4-[0-9a-f]{10}|BountyForge|x-ps-reflect' access.log` finds several at once.\n\nThe four tiles marked (Kali) are older, established frameworks, packaged in Kali Linux, a Debian-based distribution made for security testing: Metasploit for exploitation in general, BeEF for attacks through a web browser, RouterSploit for routers and other embedded devices, Commix for command injection in web applications. Their tiles say what each does; they list no traces.",
+        subs: &[
+            PF_OPENHACK, PF_BOUNTYFORGE, PF_SWARM, PF_PENTEST_AI, PF_PENTESTKIT, PF_STRIX, PF_ARTEX,
+            PF_METASPLOIT, PF_BEEF, PF_ROUTERSPLOIT, PF_COMMIX,
+        ],
+        table: None,
     },
 ];
 

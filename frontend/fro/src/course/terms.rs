@@ -613,6 +613,9 @@ pub fn term(key: &str) -> Option<&'static Term> {
         .iter()
         .chain(crate::course::regs::REGS.iter())
         .chain(crate::course::sec_terms::SEC_TERMS.iter())
+        .chain(crate::course::arm32_terms::ARM32_TERMS.iter())
+        .chain(crate::course::gas_terms::GAS_TERMS.iter())
+        .chain(crate::course::laurie_terms::LAURIE_TERMS.iter())
         .find(|t| t.key == key)
 }
 
@@ -678,6 +681,7 @@ pub fn binutils_tool(key: &str) -> Option<&'static str> {
 /// Terms too long for the normal modal width: they open across the window
 /// (CLAUDE.md: modals should not scroll).
 pub const WIDE: &[&str] = &[
+    "entry-label",
     "readelf",
     "microcode",
     "spectre-v2",

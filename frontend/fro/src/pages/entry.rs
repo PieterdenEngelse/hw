@@ -5,7 +5,7 @@
 //! /assem/windows/:entry, families and distributions /assem/linux/:entry;
 //! their names do not collide.
 use crate::app::Route;
-use crate::components::RichText;
+use crate::components::{InfoButton, RichText};
 use crate::pages::distros::{find, Distro, TileLink};
 use crate::pages::variants::{self, Variant};
 use crate::pages::PageNotFound;
@@ -39,7 +39,25 @@ fn VariantPage(v: &'static Variant) -> Element {
                     RichText { text: v.info }
                 }
                 section { class: "mb-4 break-inside-avoid",
-                    h2 { class: "mb-1 text-lg font-semibold", "Registers, system calls, tools" }
+                    h2 { class: "mb-1 text-lg font-semibold",
+                        if let Some(parts) = v.parts {
+                            for (i , (label , text)) in ["Registers", "system calls", "tools"].into_iter().zip(parts.iter()).enumerate() {
+                                span { key: "{label}",
+                                    if i > 0 {
+                                        ", "
+                                    }
+                                    InfoButton {
+                                        title: format!("{}: {}", v.name, label),
+                                        label,
+                                        wide: true,
+                                        RichText { text: *text, class: "text-base-content/80" }
+                                    }
+                                }
+                            }
+                        } else {
+                            "Registers, system calls, tools"
+                        }
+                    }
                     RichText { text: v.body, class: "mb-2" }
                 }
                 section { class: "mb-4 break-inside-avoid",

@@ -684,3 +684,59 @@ pub fn StatementSubPage(category: String, sub: String) -> Element {
         }
     }
 }
+
+/// One assembler's spelling of every category that compares assemblers,
+/// level by level: a table per level with category, subcategory and this
+/// assembler's cell (both cells where it has two columns, as GNU as has
+/// for Intel and AT&T operands). The GAS statements page uses it.
+#[component]
+pub fn AssemblerStatementTables(assembler: &'static str) -> Element {
+    rsx! {
+        for level in LEVELS.iter() {
+            if level.categories.iter().any(compares_assemblers) {
+                section { key: "{level.heading}", class: "flex flex-col gap-2",
+                    h2 { class: "text-lg font-semibold", "{level.heading}" }
+                    div { class: "overflow-x-auto",
+                        table { class: "table table-sm",
+                            thead {
+                                tr {
+                                    th { class: "text-sm", "Category" }
+                                    th { class: "text-sm", "Subcategory" }
+                                    th { class: "text-sm", "What it is" }
+                                    th { class: "text-sm", "{assembler}" }
+                                }
+                            }
+                            tbody {
+                                for c in level.categories.iter().filter(|c| compares_assemblers(c)) {
+                                    for (i , s) in c.subs.iter().enumerate() {
+                                        tr { key: "{c.slug}-{s.name}",
+                                            td { class: "align-top text-sm font-semibold",
+                                                if i == 0 {
+                                                    CategoryLink { c }
+                                                }
+                                            }
+                                            td { class: "align-top text-sm", SubLink { c, s } }
+                                            td { class: "align-top text-sm", "{s.what}" }
+                                            td { class: "align-top",
+                                                for (col , cell) in c.columns.iter().zip(s.cells.iter()).filter(|(col, _)| col.starts_with(assembler)) {
+                                                    div { key: "{col}",
+                                                        if *col != assembler {
+                                                            span { class: "text-xs text-base-content/70",
+                                                                "{col.trim_start_matches(assembler).trim_start_matches(\", \")}: "
+                                                            }
+                                                        }
+                                                        RichText { text: *cell }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

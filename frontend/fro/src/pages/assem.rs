@@ -2,7 +2,7 @@ use crate::api;
 use crate::app::Route;
 use crate::components::{Tile, TileGrid, NOTE_CLASS};
 use crate::course::{Course, COURSES};
-use crate::pages::{assemblers, isa, statements, system, variant_diff};
+use crate::pages::{assemblers, isa, platforms, simulators, statements, system, variant_diff};
 use dioxus::prelude::*;
 
 #[component]
@@ -14,7 +14,9 @@ pub fn Assem() -> Element {
             }
             TileGrid {
                 isa::IsasTile {}
+                platforms::PlatformsTile {}
                 assemblers::AssemblersTile {}
+                simulators::SimulatorsTile {}
                 SystemTile { system: &system::LINUX, to: Route::LinuxPage {} }
                 SystemTile { system: &system::WINDOWS, to: Route::WindowsPage {} }
                 Tile { title: "Diff", info: variant_diff::INFO, to: Route::DiffPage {},

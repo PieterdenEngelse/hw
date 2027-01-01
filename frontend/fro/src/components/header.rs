@@ -15,8 +15,20 @@ pub fn Header() -> Element {
                     Link { class: "link link-hover", to: Route::ProcessorPage {}, "Processor" }
                     Link { class: "link link-hover", to: Route::Assem {}, "Assem" }
                     Link { class: "link link-hover", to: Route::RegistersPage {}, "Registers" }
-                    Link { class: "link link-hover", to: Route::ExercisesPage {}, "Exercises" }
-                    SecMenu {}
+                    Menu {
+                        label: "Exercises",
+                        items: vec![
+                            ("x86-64", Route::ExercisesCoursePage { course: "intel".into() }),
+                            ("Arm", Route::ExercisesCoursePage { course: "arm".into() }),
+                        ],
+                    }
+                    Menu {
+                        label: "Sec",
+                        items: vec![
+                            ("Linux", Route::SecSystemPage { system: "linux".into() }),
+                            ("Windows", Route::SecSystemPage { system: "windows".into() }),
+                        ],
+                    }
                 }
             }
             // Right flank: justify-end keeps its contents against the edge.
@@ -25,10 +37,11 @@ pub fn Header() -> Element {
     }
 }
 
-/// "Sec" in the header: a click opens a menu with the security pages, one
-/// per system. Picking one, or clicking anywhere else, closes it.
+/// A header entry that opens a menu on click ("Exercises": one page per
+/// course; "Sec": the security pages, one per system). Picking an item, or
+/// clicking anywhere else, closes it.
 #[component]
-fn SecMenu() -> Element {
+fn Menu(label: &'static str, items: Vec<(&'static str, Route)>) -> Element {
     let mut open = use_signal(|| false);
     let item = "block rounded px-3 py-1.5 text-sm hover:bg-base-200";
     rsx! {
@@ -38,27 +51,20 @@ fn SecMenu() -> Element {
                 "aria-haspopup": "true",
                 "aria-expanded": "{open}",
                 onclick: move |_| open.toggle(),
-                "Sec ▾"
+                "{label} ▾"
             }
             if open() {
                 // Full-window catcher behind the menu: a click outside closes it.
                 div { class: "fixed inset-0 z-10", onclick: move |_| open.set(false) }
                 div { class: "absolute left-0 top-full z-20 mt-2 flex min-w-36 flex-col rounded-box border border-base-300 bg-base-100 p-1 shadow",
-                    Link {
-                        class: item,
-                        to: Route::SecSystemPage {
-                            system: "linux".into(),
-                        },
-                        onclick: move |_| open.set(false),
-                        "Linux"
-                    }
-                    Link {
-                        class: item,
-                        to: Route::SecSystemPage {
-                            system: "windows".into(),
-                        },
-                        onclick: move |_| open.set(false),
-                        "Windows"
+                    for (text , to) in items {
+                        Link {
+                            key: "{text}",
+                            class: item,
+                            to,
+                            onclick: move |_| open.set(false),
+                            "{text}"
+                        }
                     }
                 }
             }

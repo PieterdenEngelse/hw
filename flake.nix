@@ -58,6 +58,18 @@
         pkgs.wine64
       ];
 
+      # 32-bit ARM (ARMv7, the ISA CPUlator simulates - pages/simulators.rs):
+      # the cross toolchain Debian calls gcc-arm-linux-gnueabihf, its
+      # binutils, and qemu-user for qemu-arm. Dev shell only, for trying
+      # programs by hand; the app runs no 32-bit ARM. Binaries are named
+      # armv7l-unknown-linux-gnueabihf-{as,ld,gcc}. Both are in the binary
+      # cache (the soft-float armv5tel set is not).
+      arm32Tools = [
+        pkgs.pkgsCross.armv7l-hf-multiplatform.buildPackages.binutils-unwrapped
+        pkgs.pkgsCross.armv7l-hf-multiplatform.buildPackages.gcc
+        pkgs.qemu-user
+      ];
+
       # A rustc for x86_64-pc-windows-gnu: `just check-windows` type-checks
       # the Windows-only code (the job object in run.rs) on this box.
       winRustc = pkgs.pkgsCross.mingwW64.buildPackages.rustc;
@@ -97,7 +109,7 @@
           just
           curl
           jq
-        ] ++ winTools;
+        ] ++ winTools ++ arm32Tools;
 
         RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
         RUST_LOG = "hw_backend=debug,tower_http=warn";

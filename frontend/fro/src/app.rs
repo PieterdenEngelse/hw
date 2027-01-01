@@ -4,15 +4,18 @@
 //! index.html, so a client-side route survives a reload or a pasted link.
 use crate::components::Header;
 use crate::pages::{
-    AddLinePage, AppPage, Assem, AssemblerPage, AssemblersPage, CoursePage, DiffPage,
-    ExercisesPage, Home, IsaAxisPage, IsasPage, LessonPage, LinuxEntryPage, LinuxPage,
-    LinuxTopicPage, PageNotFound, ProcessorPage, ProcessorPartPage, ProcessorSubTopicPage,
-    ProcessorTopicPage, RegisterFamilyPage, RegisterHierarchyDiagramPage,
+    AddLinePage, AppPage, Assem, AssemblerPage, AssemblerStatementsPage, AssemblersPage,
+    CoursePage, CpulatorRegistersPage, CpulatorSystemsPage, DiffPage, ExerciseItemPage,
+    ExercisePartPage, ExercisesCoursePage, ExercisesGroupPage, ExercisesPage, Home, IsaAxisPage,
+    IsaDiffsPage, IsaSubPage, IsasPage, LessonPage, LinuxEntryPage, LinuxPage, LinuxTopicPage,
+    PageNotFound, PlatformTopicPage, PlatformsPage, ProcessorPage, ProcessorPartPage,
+    ProcessorSubTopicPage, ProcessorTopicPage, RegisterFamilyPage, RegisterHierarchyDiagramPage,
     RegisterHierarchyDiagramsPage, RegisterHierarchyPage, RegisterLevelsPage, RegisterTopicPage,
     RegistersBottomUpPage, RegistersModeSetPage, RegistersModesPage, RegistersPage,
     RegistersTopDownCatPage, RegistersTopDownPage, SecAppInstallPage, SecAppPage, SecAppsPage,
-    SecSubPage, SecSystemPage, SecToolsPage, SecTopicPage, StatementDiffsPage, StatementPage,
-    StatementSubPage, StatementsPage, WindowsEntryPage, WindowsPage, WindowsTopicPage,
+    SecSubPage, SecSystemPage, SecToolsPage, SecTopicPage, SimulatorPage, SimulatorsPage,
+    StatementDiffsPage, StatementPage, StatementSubPage, StatementsPage, WindowsEntryPage,
+    WindowsPage, WindowsTopicPage,
 };
 use dioxus::prelude::*;
 use dioxus_router::{Outlet, Routable, Router};
@@ -51,6 +54,14 @@ pub enum Route {
         SecSubPage { system: String, topic: String, sub: String },
         #[route("/exercises")]
         ExercisesPage {},
+        #[route("/exercises/:course")]
+        ExercisesCoursePage { course: String },
+        #[route("/exercises/:course/:group")]
+        ExercisesGroupPage { course: String, group: String },
+        #[route("/exercises/:course/:group/:item")]
+        ExerciseItemPage { course: String, group: String, item: String },
+        #[route("/exercises/:course/:group/:item/:part")]
+        ExercisePartPage { course: String, group: String, item: String, part: String },
         #[route("/registers")]
         RegistersPage {},
         #[route("/registers/top-down")]
@@ -96,10 +107,28 @@ pub enum Route {
         IsasPage {},
         #[route("/assem/isas/:axis")]
         IsaAxisPage { axis: String },
+        #[route("/assem/isas/:axis/diffs")]
+        IsaDiffsPage { axis: String },
+        #[route("/assem/isas/:axis/:sub")]
+        IsaSubPage { axis: String, sub: String },
         #[route("/assem/assemblers")]
         AssemblersPage {},
         #[route("/assem/assemblers/:name")]
         AssemblerPage { name: String },
+        #[route("/assem/assemblers/:name/statements")]
+        AssemblerStatementsPage { name: String },
+        #[route("/assem/simulators")]
+        SimulatorsPage {},
+        #[route("/assem/simulators/:name")]
+        SimulatorPage { name: String },
+        #[route("/assem/simulators/cpulator/registers")]
+        CpulatorRegistersPage {},
+        #[route("/assem/simulators/cpulator/systems")]
+        CpulatorSystemsPage {},
+        #[route("/assem/platforms")]
+        PlatformsPage {},
+        #[route("/assem/platforms/:topic")]
+        PlatformTopicPage { topic: String },
         #[route("/assem/statements")]
         StatementsPage {},
         #[route("/assem/statements/diffs")]

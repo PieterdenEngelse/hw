@@ -1,9 +1,11 @@
 //! ISAs: what an instruction set architecture is, and the eight axes along
-//! which ISAs are classified. The Assem page's first tile opens /assem/isas,
-//! a tile per axis; each axis title opens /assem/isas/:axis with its text.
+//! which ISAs are classified, plus six ISAs (`SETS`). The Assem page's first
+//! tile opens /assem/isas, a tile per ISA, then per axis; each title opens
+//! /assem/isas/:axis with its text; an ISA's page adds a tile per subtype
+//! (`isa_subs`), opening /assem/isas/:axis/:sub.
 use crate::app::Route;
 use crate::components::{plain, RichText, Tile, TileGrid, NOTE_CLASS};
-use crate::pages::PageNotFound;
+use crate::pages::{isa_subs, PageNotFound};
 use dioxus::prelude::*;
 use dioxus_router::Link;
 
@@ -16,10 +18,10 @@ pub struct Axis {
     body: &'static str,
 }
 
-pub const INFO: &str = "An instruction set architecture (ISA) is the contract between software and processor: the instructions, registers and machine-code encoding a processor understands. x86-64 and AArch64 are ISAs; NASM, GNU as and MASM are assemblers, programs that turn assembly text into an ISA's machine code.\n\nISAs are classified along eight independent axes, each with its own page.";
+pub const INFO: &str = "An instruction set architecture (ISA) is the contract between software and processor: the instructions, registers and machine-code encoding a processor understands. x86-64 and AArch64 are ISAs; NASM, GNU as and MASM are assemblers, programs that turn assembly text into an ISA's machine code.\n\nSix ISAs have a tile each: x86, ARM, RISC-V, MIPS, POWER and SPARC. ISAs are classified along eight independent axes, each with its own page too.";
 
 pub const SUMMARY: &str =
-    "What an instruction set architecture is, and the eight axes ISAs are classified by.";
+    "What an instruction set architecture is, six ISAs, and the eight axes ISAs are classified by.";
 
 pub static AXES: [Axis; 8] = [
     Axis {
@@ -80,6 +82,53 @@ pub static AXES: [Axis; 8] = [
     },
 ];
 
+/// The ISAs themselves, a tile each on /assem/isas before the axes; each
+/// opens /assem/isas/:slug like an axis (the slugs do not overlap).
+pub static SETS: [Axis; 6] = [
+    Axis {
+        slug: "x86",
+        title: "x86",
+        summary: "Intel's and AMD's ISA, from the 8086 of 1978 to x86-64: most PCs and servers.",
+        info: "CISC, variable-length instructions, little-endian. 16-bit 8086, 32-bit IA-32, 64-bit x86-64. Made only by Intel and AMD.",
+        body: "x86 began with Intel's 16-bit 8086 in 1978, the processor of the IBM PC. The 80386 (1985) made it 32-bit, called IA-32 or i386; AMD made it 64-bit in 2003 with AMD64, which Intel adopted, and that is x86-64 (also amd64, x64, Intel 64). Every step kept the old instructions, so a 64-bit processor still runs 8086 code.\n\nIt is CISC and register-memory: an instruction may read memory directly, and instructions are 1 to 15 bytes long. Little-endian. x86-64 has 16 general-purpose registers (`rax` to `r15`), 32 with Intel's APX extension, and a long line of extensions: SSE, AVX, AVX-512.\n\nThe ISA is not licensed out: only Intel and AMD (and VIA/Zhaoxin, through an old cross-licence) make x86 processors.\n\nIt runs Windows, every Linux distribution and the BSDs; macOS ran on it until Apple moved to Arm in 2020. On an x86 PC the system's own `as` and `ld` build x86-64 code, no cross tools needed; on Windows the assembler comes with MSYS2 or MinGW (GNU as), Visual Studio (MASM) or NASM. This app's x86-64 course is this ISA.",
+    },
+    Axis {
+        slug: "arm",
+        title: "ARM",
+        summary: "The ISA of nearly every phone, Apple's Macs and a growing share of servers; licensed to chip makers.",
+        info: "RISC, load-store. 32-bit Arm (A32, Thumb) and 64-bit AArch64 with fixed 4-byte instructions. Arm licenses it; others make the chips.",
+        body: "ARM started at Acorn in Britain: the first chip, ARM1, ran in 1985 (Acorn RISC Machine). In 1990 the design moved to a new company, Advanced RISC Machines, now Arm Ltd. Arm makes no chips itself: it licenses the ISA and its core designs to Apple, Qualcomm, Samsung, MediaTek, Nvidia, Amazon and others.\n\nIt is RISC and load-store. 32-bit Arm has two encodings, A32 (4-byte instructions) and Thumb (2 or 4 bytes). The 64-bit AArch64, from ARMv8-A (2011), has fixed 4-byte instructions and 31 general-purpose registers (`x0` to `x30`). It can run big-endian, but in practice it is little-endian.\n\nIt runs Android and iOS, macOS since Apple silicon (2020), Windows on Arm, and Linux - Debian, Ubuntu, Fedora, RHEL and openSUSE all ship an arm64 (aarch64) version, as on the Raspberry Pi. Servers: AWS Graviton, Ampere, Nvidia Grace.\n\nOn an x86-64 PC, AArch64 code needs a cross assembler and linker - package `binutils-aarch64-linux-gnu` on Debian, Ubuntu and Fedora, `aarch64-linux-gnu-binutils` on Arch - and `qemu-aarch64` (qemu-user) to run it. This app's Arm course is AArch64.",
+    },
+    Axis {
+        slug: "risc-v",
+        title: "RISC-V",
+        summary: "The open, royalty-free ISA from Berkeley (2010): a small base plus optional extensions.",
+        info: "RISC, load-store, little-endian. Base RV32I or RV64I plus letter extensions (M, A, F, D, C, V). Anyone may build it without a licence.",
+        body: "RISC-V was designed at the University of California, Berkeley, from 2010, as the fifth RISC design there. It is an open standard, kept by RISC-V International: anyone may build a RISC-V processor without a licence or royalty, which no older ISA allowed.\n\nIt is a small base plus extensions, each named by a letter: RV32I or RV64I (32 or 64-bit integers, about 40 instructions), M multiply and divide, A atomics, F and D floating point, C compressed 2-byte instructions, V vectors. RV64GC - G for IMAFD plus two small ones - is what Linux distributions build for. Instructions are 4 bytes (2 with C), 32 integer registers with `x0` always zero, little-endian.\n\nIt is strong in microcontrollers and inside other chips (Espressif's ESP32-C3, Western Digital controllers, Nvidia's GPU management cores), and boards such as the StarFive VisionFive 2 run Debian, Ubuntu and Fedora. Windows does not run on it.\n\nOn x86-64: package `binutils-riscv64-linux-gnu` on Debian and Ubuntu, `riscv64-linux-gnu-binutils` on Arch, and `qemu-riscv64` to run the programs. On Windows, use WSL.",
+    },
+    Axis {
+        slug: "mips",
+        title: "MIPS",
+        summary: "The classic RISC from Stanford (1980s): workstations, game consoles, routers; now legacy.",
+        info: "RISC, load-store, fixed 4-byte instructions, either byte order. Textbook RISC; its company moved to RISC-V in 2021.",
+        body: "MIPS came out of John Hennessy's group at Stanford in the early 1980s; MIPS Computer Systems shipped the R2000 in 1985. It is the textbook RISC: Hennessy and Patterson's computer architecture books teach with it, and so do many university courses.\n\nIt is load-store with fixed 4-byte instructions, 32 registers with `$zero` always zero, and a branch delay slot: the instruction after a branch runs before the branch takes effect. It runs either byte order (big-endian mips, little-endian mipsel). MIPS64 is the 64-bit version.\n\nIt ran SGI workstations, the PlayStation and PlayStation 2, the Nintendo 64, and for years many home routers and set-top boxes. Windows NT ran on MIPS in the 1990s, up to NT 4.0. In 2021 the company behind it, also called MIPS, switched to designing RISC-V chips; Debian 13 no longer releases a MIPS version, and OpenWrt still supports MIPS routers.\n\nOn x86-64: package `binutils-mips-linux-gnu` (or `-mipsel-`) on Debian and Ubuntu, and `qemu-mips` or `qemu-mipsel` to run the programs. On Windows, use WSL.",
+    },
+    Axis {
+        slug: "power",
+        title: "POWER",
+        summary: "IBM's RISC (1990), with PowerPC once in Macs and consoles; today IBM's Power servers.",
+        info: "RISC, load-store, 4-byte instructions, either byte order; Linux uses little-endian ppc64le. Royalty-free since 2019 (OpenPOWER).",
+        body: "POWER came from IBM in 1990, in the RS/6000 workstations. In 1991 Apple, IBM and Motorola made PowerPC from it: Macs ran PowerPC from 1994 until the switch to Intel in 2006, and so did the GameCube, Wii, Xbox 360 and, as the Cell, the PlayStation 3. Today both are one specification, the Power ISA; IBM made it royalty-free in 2019 through the OpenPOWER Foundation.\n\nIt is RISC and load-store, with 4-byte instructions (Power ISA 3.1 adds 8-byte prefixed ones) and 32 general-purpose registers. It runs either byte order: AIX and IBM i are big-endian, Linux on modern Power is little-endian, called ppc64le. Windows NT ran on PowerPC up to NT 4.0.\n\nIBM still develops it: Power10 (2021) and Power11 (2025) servers run AIX, IBM i, and RHEL, SUSE and Ubuntu for ppc64le; Debian ships ppc64el.\n\nOn x86-64: package `binutils-powerpc64le-linux-gnu` on Debian and Ubuntu, and `qemu-ppc64le` to run the programs. On Windows, use WSL.",
+    },
+    Axis {
+        slug: "sparc",
+        title: "SPARC",
+        summary: "Sun's RISC (1987) for Solaris workstations and servers, with register windows; now legacy.",
+        info: "RISC, load-store, fixed 4-byte instructions, big-endian, register windows. Sun, then Oracle and Fujitsu; development has ended.",
+        body: "SPARC (Scalable Processor Architecture) came from Sun Microsystems in 1987, based on Berkeley's RISC I and II. Sun made it an open standard through SPARC International, so others could build it: Fujitsu did, for decades. SPARC V9 (1993) made it 64-bit, and Sun released two of its designs, OpenSPARC T1 and T2, as open source.\n\nIt is load-store with fixed 4-byte instructions and big-endian. Its mark is register windows: a function call slides a window over a large register file, so a function gets fresh registers without saving the old ones to memory - until the windows run out and the processor spills them.\n\nSun's workstations and servers ran Solaris on it. Oracle bought Sun in 2010 and stopped SPARC development after the M8 (2017); Fujitsu's SPARC servers are the last ones still sold. Linux runs on it (Debian's unofficial sparc64 port, Gentoo), as do OpenBSD and NetBSD. Windows never did.\n\nOn x86-64: package `binutils-sparc64-linux-gnu` on Debian and Ubuntu, and `qemu-sparc64` to run the programs. On Windows, use WSL.",
+    },
+];
+
 /// On the Assem page: title, info and summary; the axes are on the page its
 /// title opens.
 #[component]
@@ -91,7 +140,7 @@ pub fn IsasTile() -> Element {
     }
 }
 
-/// /assem/isas: a tile per axis.
+/// /assem/isas: a tile per ISA, then per axis.
 #[component]
 pub fn IsasPage() -> Element {
     rsx! {
@@ -102,8 +151,13 @@ pub fn IsasPage() -> Element {
             }
             h1 { class: "text-2xl font-semibold", "ISAs" }
             div { class: "gap-8 md:columns-2", RichText { text: INFO } }
+            p { class: NOTE_CLASS,
+                "An ISA is half of a computer: the memory, devices and boot around the processor are its platform, on the "
+                Link { class: "link link-primary link-hover", to: Route::PlatformsPage {}, "Platforms page" }
+                "."
+            }
             TileGrid {
-                for a in AXES.iter() {
+                for a in SETS.iter().chain(AXES.iter()) {
                     Tile {
                         key: "{a.slug}",
                         title: a.title,
@@ -117,10 +171,10 @@ pub fn IsasPage() -> Element {
     }
 }
 
-/// /assem/isas/:axis: one axis, its text in newspaper columns.
+/// /assem/isas/:axis: one axis or ISA, its text in newspaper columns.
 #[component]
 pub fn IsaAxisPage(axis: String) -> Element {
-    let Some(a) = AXES.iter().find(|a| a.slug == axis) else {
+    let Some(a) = SETS.iter().chain(AXES.iter()).find(|a| a.slug == axis) else {
         return rsx! { PageNotFound { segments: vec!["assem".into(), "isas".into(), axis] } };
     };
     rsx! {
@@ -134,6 +188,104 @@ pub fn IsaAxisPage(axis: String) -> Element {
             h1 { class: "text-2xl font-semibold", "{a.title}" }
             p { class: NOTE_CLASS, "{a.summary}" }
             div { class: "gap-8 md:columns-2 xl:columns-3", RichText { class: "mb-3", text: a.body } }
+            TileGrid {
+                for sub in isa_subs::of(a.slug).iter() {
+                    Tile {
+                        key: "{sub.slug}",
+                        title: sub.title,
+                        info: plain(sub.info),
+                        to: Route::IsaSubPage { axis: a.slug.to_string(), sub: sub.slug.to_string() },
+                        p { class: NOTE_CLASS, "{sub.summary}" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// /assem/isas/:axis/:sub: one subtype of an ISA (ARM7 in ARM), its text
+/// in newspaper columns.
+#[component]
+pub fn IsaSubPage(axis: String, sub: String) -> Element {
+    let found = SETS.iter().find(|a| a.slug == axis).and_then(|a| {
+        isa_subs::of(a.slug)
+            .iter()
+            .find(|s| s.slug == sub)
+            .map(|s| (a, s))
+    });
+    let Some((a, s)) = found else {
+        return rsx! { PageNotFound { segments: vec!["assem".into(), "isas".into(), axis, sub] } };
+    };
+    rsx! {
+        div { class: "flex flex-col gap-4",
+            div { class: "text-sm",
+                Link { class: "link link-primary link-hover", to: Route::Assem {}, "Assem" }
+                " / "
+                Link { class: "link link-primary link-hover", to: Route::IsasPage {}, "ISAs" }
+                " / "
+                Link {
+                    class: "link link-primary link-hover",
+                    to: Route::IsaAxisPage { axis: a.slug.to_string() },
+                    "{a.title}"
+                }
+                " / {s.title}"
+            }
+            h1 { class: "text-2xl font-semibold", "{s.title}" }
+            p { class: NOTE_CLASS, "{s.summary}" }
+            div { class: "gap-8 md:columns-2 xl:columns-3", RichText { class: "mb-3", text: s.body } }
+            TileGrid {
+                Tile {
+                    title: "Diff's",
+                    info: format!(
+                        "What changes from one {} subtype to the next, pair by pair: registers, instructions, memory and what still runs.",
+                        a.title,
+                    ),
+                    to: Route::IsaDiffsPage { axis: a.slug.to_string() },
+                    p { class: NOTE_CLASS, "The differences between the {a.title} subtypes, pair by pair." }
+                }
+            }
+        }
+    }
+}
+
+/// /assem/isas/:axis/diffs, from the Diff's tile on every subtype page: the
+/// differences between the ISA's subtypes, a card per pair, in columns.
+#[component]
+pub fn IsaDiffsPage(axis: String) -> Element {
+    let Some(a) = SETS.iter().find(|a| a.slug == axis) else {
+        return rsx! { PageNotFound { segments: vec!["assem".into(), "isas".into(), axis, "diffs".into()] } };
+    };
+    let title = |slug: &str| {
+        isa_subs::of(a.slug)
+            .iter()
+            .find(|s| s.slug == slug)
+            .map_or("", |s| s.title)
+    };
+    let link = "link link-primary link-hover";
+    rsx! {
+        div { class: "flex flex-col gap-4",
+            div { class: "text-sm",
+                Link { class: link, to: Route::Assem {}, "Assem" }
+                " / "
+                Link { class: link, to: Route::IsasPage {}, "ISAs" }
+                " / "
+                Link { class: link, to: Route::IsaAxisPage { axis: a.slug.to_string() }, "{a.title}" }
+                " / Diff's"
+            }
+            h1 { class: "text-2xl font-semibold", "{a.title}: Diff's" }
+            p { class: NOTE_CLASS, "The differences between the {a.title} subtypes, pair by pair. Each name opens its subtype's page." }
+            div { class: "gap-8 md:columns-2 xl:columns-3",
+                for d in isa_subs::diffs(a.slug).iter() {
+                    div { key: "{d.a}-{d.b}", class: "mb-4 break-inside-avoid rounded-box border border-base-300 bg-base-100 p-4",
+                        h2 { class: "mb-2 text-lg font-semibold",
+                            Link { class: link, to: Route::IsaSubPage { axis: a.slug.to_string(), sub: d.a.to_string() }, "{title(d.a)}" }
+                            " → "
+                            Link { class: link, to: Route::IsaSubPage { axis: a.slug.to_string(), sub: d.b.to_string() }, "{title(d.b)}" }
+                        }
+                        RichText { text: d.body }
+                    }
+                }
+            }
         }
     }
 }

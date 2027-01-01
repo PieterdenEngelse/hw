@@ -11,7 +11,10 @@
 //! backend runs on, with a switch to read the other.
 
 mod arm;
+pub mod arm32_terms;
+pub mod gas_terms;
 mod intel;
+pub mod laurie_terms;
 pub mod regs;
 pub mod sec_terms;
 pub mod terms;
